@@ -1,15 +1,12 @@
 import { t, locale, country, preset } from "./i18n.js";
-import { categories, measures } from "./data.js";
+import {
+  categories,
+  measures,
+  countryCodes,
+  formatRatio,
+  ratioNeedsApprox,
+} from "./data.js";
 const $ = (s) => document.querySelector(s);
-const countryCodes = {
-  kor: "KR",
-  jpn: "JP",
-  deu: "DE",
-  ind: "IN",
-  aus: "AU",
-  bra: "BR",
-  usa: "US",
-};
 for (const c of Object.values(categories)) {
   c.dimension = t(c.dimension);
   c.note = t(c.note);
@@ -21,7 +18,12 @@ for (const c of Object.values(categories)) {
 }
 let category = "area",
   svg = "";
-const fmt = (n) => n.toLocaleString(locale, { maximumSignificantDigits: 8 });
+const fmt = (n) => n.toLocaleString(locale, { maximumSignificantDigits: 10 });
+// Rounded for readability ("about 3.8"), exact when the ratio is exact.
+const ratioText = (ratio) =>
+  ratioNeedsApprox(ratio)
+    ? t("about {ratio}", { ratio: formatRatio(ratio, locale) })
+    : formatRatio(ratio, locale);
 const esc = (s) =>
   String(s)
     .replaceAll("&", "&amp;")
@@ -82,21 +84,27 @@ function draw() {
       b: b[1],
       dimension: c.dimension,
     });
-    svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 410" role="img" aria-label="${esc(title)}"><title>${esc(title)}</title><line x1="20" y1="291" x2="580" y2="291" stroke="#9bafa5"/><text x="300" y="42" text-anchor="middle" fill="#252821" font-family="sans-serif" font-size="30" font-weight="700">${m.ratio < 0.001 ? m.ratio.toExponential(2) : fmt(m.ratio)}×</text>${shapes}<text x="155" y="325" text-anchor="middle" fill="#252821" font-family="sans-serif" font-size="15">${esc(a[1])}</text><text x="445" y="325" text-anchor="middle" fill="#252821" font-family="sans-serif" font-size="15">${esc(b[1])}</text><text x="155" y="350" text-anchor="middle" fill="#252821" font-family="sans-serif" font-size="14">${fmt(a[2])} ${c.unit}</text><text x="445" y="350" text-anchor="middle" fill="#252821" font-family="sans-serif" font-size="14">${fmt(b[2])} ${c.unit}</text><text x="300" y="390" text-anchor="middle" fill="#61645e" font-family="sans-serif" font-size="12">${esc(c.dimension)} · ${t("Simplified shapes")} · compare.iamdenny.com</text></svg>`;
+    svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 410" role="img" aria-label="${esc(title)}"><title>${esc(title)}</title><line x1="20" y1="291" x2="580" y2="291" stroke="#9bafa5"/><text x="300" y="42" text-anchor="middle" fill="#252821" font-family="sans-serif" font-size="30" font-weight="700">${ratioText(m.ratio)}×</text>${shapes}<text x="155" y="325" text-anchor="middle" fill="#252821" font-family="sans-serif" font-size="15">${esc(a[1])}</text><text x="445" y="325" text-anchor="middle" fill="#252821" font-family="sans-serif" font-size="15">${esc(b[1])}</text><text x="155" y="350" text-anchor="middle" fill="#252821" font-family="sans-serif" font-size="14">${fmt(a[2])} ${c.unit}</text><text x="445" y="350" text-anchor="middle" fill="#252821" font-family="sans-serif" font-size="14">${fmt(b[2])} ${c.unit}</text><text x="300" y="390" text-anchor="middle" fill="#61645e" font-family="sans-serif" font-size="12">${esc(c.dimension)} · ${t("Simplified shapes")} · compare.iamdenny.com</text></svg>`;
     $("#stage").innerHTML = svg;
     $("#legend").innerHTML =
       `<span><b style="background:#167466"></b>${esc(a[1])} · ${fmt(a[2])} ${c.unit}</span><span><b style="background:#cc7047"></b>${esc(b[1])} · ${fmt(b[2])} ${c.unit}</span>`;
-    $("#ratio").textContent =
-      (m.ratio < 0.001 ? m.ratio.toExponential(2) : fmt(m.ratio)) + "×";
-    $("#summary").textContent = t(
-      "{a} has {ratio} times the {dimension} of {b}.",
-      {
+    $("#ratio").textContent = ratioText(m.ratio) + "×";
+    $("#summary").textContent =
+      t("{a} has {ratio} times the {dimension} of {b}.", {
         a: a[1],
         b: b[1],
-        ratio: m.ratio < 0.001 ? m.ratio.toExponential(2) : fmt(m.ratio),
+        ratio: ratioText(m.ratio),
         dimension: c.dimension,
-      },
-    );
+      }) +
+      // A sub-1 ratio is hard to feel; spell out the reciprocal too.
+      (m.ratio <= 0.95
+        ? " " +
+          t("In other words, {b} is {ratio} times {a}.", {
+            a: a[1],
+            b: b[1],
+            ratio: ratioText(1 / m.ratio),
+          })
+        : "");
     $("#method").textContent = c.note;
     $("#status").textContent = "";
     $("#download").disabled = false;

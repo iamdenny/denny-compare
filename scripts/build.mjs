@@ -23,8 +23,9 @@ const trans =
 const themes = s.slug === "print" ? await read("src/themes.json") : [];
 const daily = s.slug === "daily" ? await import("../src/logic.js") : null;
 const packs = s.slug === "daily" ? (await import("../src/packs.js")).packs : [];
-const categories =
-  s.slug === "compare" ? (await import("../src/data.js")).categories : {};
+const compareModule =
+  s.slug === "compare" ? await import("../src/data.js") : null;
+const categories = compareModule?.categories || {};
 const titleKey = {
   print: "Free printable activities",
   daily: "Daily flag quiz & practice",
@@ -36,30 +37,66 @@ const descKey = {
   daily:
     "Five new flags each UTC day. Learn country names in your language and practice by region without changing your daily streak.",
   compare:
-    "Explore sourced measurements with proportional shapes, exact ratios and downloadable SVG images. Choose a pair or enter your own reference.",
+    "Explore sourced measurements with proportional shapes, easy-to-read ratios and downloadable SVG images. Choose a pair or enter your own reference.",
 }[s.slug];
-const countryCodes = {
-  kor: "KR",
-  jpn: "JP",
-  deu: "DE",
-  ind: "IN",
-  aus: "AU",
-  bra: "BR",
-  usa: "US",
-};
 const itemName = (item, lang) =>
-  countryCodes[item[0]]
+  compareModule?.countryCodes[item[0]]
     ? new Intl.DisplayNames([lang], { type: "region" }).of(
-        countryCodes[item[0]],
+        compareModule.countryCodes[item[0]],
       )
     : trans(lang)(item[1]);
-const fmt = (n, lang) => n.toLocaleString(lang, { maximumSignificantDigits: 8 });
+const fmt = (n, lang) => n.toLocaleString(lang, { maximumSignificantDigits: 10 });
+// Rounded for readability ("about 3.8"), exact when the ratio is exact.
+const ratioText = (ratio, lang) =>
+  compareModule.ratioNeedsApprox(ratio)
+    ? trans(lang)("about {ratio}", {
+        ratio: compareModule.formatRatio(ratio, lang),
+      })
+    : compareModule.formatRatio(ratio, lang);
+// Unit pair pages stay live for every combination, but only common
+// conversions are indexable; obscure prefix jumps (cg, dam, are, nS...)
+// are noindex,follow and leave the sitemap so crawl budget goes to the
+// country/planet pages and conversions people actually search for.
+const indexableUnitPairs = {
+  length: [["mm", "cm"], ["cm", "m"], ["m", "km"], ["mm", "m"]],
+  mass: [["mg", "g"], ["g", "kg"]],
+  duration: [["second", "minute"], ["minute", "hour"], ["hour", "day"], ["day", "week"]],
+  volume: [["ml", "l"], ["l", "kl"]],
+  frequency: [["hz", "khz"], ["khz", "megahz"], ["megahz", "ghz"]],
+  energy: [["j", "kj"], ["wh", "kwh"]],
+  power: [["w", "kw"], ["kw", "megaw"]],
+  pressure: [["pa", "hpa"], ["hpa", "kpa"]],
+  current: [["ma", "a"]],
+  voltage: [["mv", "v"], ["v", "kv"]],
+  resistance: [["ohm", "kohm"], ["kohm", "megaohm"]],
+  storage: [["b", "kb"], ["kb", "mb"], ["kb", "kib"], ["mb", "mib"]],
+  "land-area": [["cm2", "m2"], ["m2", "ha"], ["ha", "km2"], ["m2", "km2"]],
+  speed: [["ms", "kmh"]],
+  force: [["2-n", "3-kn"]],
+  charge: [["2-mc", "3-c"]],
+  capacitance: [["0-pf", "1-nf"], ["1-nf", "2-uf"], ["2-uf", "3-mf"]],
+  inductance: [["1-uh", "2-mh"], ["2-mh", "3-h"]],
+  conductance: [["2-ms", "3-s"]],
+  "magnetic-flux": [],
+  "flux-density": [["1-ut", "2-mt"], ["2-mt", "3-t"]],
+  amount: [["2-mmol", "3-mol"]],
+  "luminous-flux": [["2-lm", "3-klm"]],
+  illuminance: [["2-lx", "3-klx"]],
+};
+const indexableUnitPairKeys = new Set(
+  Object.entries(indexableUnitPairs).flatMap(([category, pairs]) =>
+    pairs.map((pair) => `${category}:${pair.slice().sort().join("-")}`),
+  ),
+);
+const isIndexablePair = (category, a, b) =>
+  ["area", "space", "height"].includes(category) ||
+  indexableUnitPairKeys.has(`${category}:${[a, b].sort().join("-")}`);
 const printHow =
   "Choose a title and 1–12 sheets. Each sheet uses the next edition number. Print the puzzle first, then reveal the answers for a separate teaching copy.";
 const bingoHow =
   "Choose a caller and decide whether a line or a full card wins. Call the words in random order. The center square is free, and each card contains 24 different entries.";
 const ratioHow =
-  "Ratio = first value ÷ second value. For areas, side lengths use the square root of the area ratio. Diameter and height use a linear scale.";
+  "Ratio = first value ÷ second value. For areas, side lengths use the square root of the area ratio. Diameter and height use a linear scale. Displayed ratios are rounded for readability.";
 const compareHow =
   "Choose another pair, swap objects or enter a custom reference. Shared links preserve your settings; SVG downloads preserve the labels and exact values.";
 const practiceHow =
@@ -68,7 +105,7 @@ const practiceNote =
   "Country names are localized. Flag emoji appearance depends on your device. Practice rounds do not save scores or change daily progress.";
 
 const featuredPaths = {
-  compare: ["area/kor-vs-jpn/", "area/kor-vs-usa/", "space/earth-vs-jupiter/", "space/earth-vs-mars/", "height/eiffel-vs-burj/", "height/burj-vs-person/", "area/jpn-vs-deu/", "space/jupiter-vs-saturn/", "volume/ml-vs-l/"],
+  compare: ["area/kor-vs-jpn/", "area/kor-vs-chn/", "area/kor-vs-usa/", "area/kor-vs-prk/", "area/kor-vs-rus/", "area/kor-vs-vnm/", "space/earth-vs-jupiter/", "space/earth-vs-mars/", "height/eiffel-vs-burj/", "height/burj-vs-person/", "area/jpn-vs-deu/", "volume/ml-vs-l/"],
 };
 
 const dennyServices = [
@@ -157,12 +194,27 @@ function catalog(lang) {
       for (let i = 0; i < c.items.length; i++)
         for (let j = i + 1; j < c.items.length; j++) {
           const a = c.items[i],
-            b = c.items[j],
-            an = itemName(a, lang),
+            b = c.items[j];
+          // Country pages: demand combinations only (see data.js). The
+          // rest remain selectable in the tool via picker/shared links.
+          if (
+            category === "area" &&
+            !compareModule.isPublishedCountryPair(a[0], b[0])
+          )
+            continue;
+          const an = itemName(a, lang),
             bn = itemName(b, lang),
             ratio = a[2] / b[2],
-            ratioText =
-              ratio < 0.001 ? ratio.toExponential(2) : fmt(ratio, lang);
+            ratioLabel = ratioText(ratio, lang),
+            reciprocal =
+              ratio <= 0.95
+                ? " " +
+                  t("In other words, {b} is {ratio} times {a}.", {
+                    a: an,
+                    b: bn,
+                    ratio: ratioText(1 / ratio, lang),
+                  })
+                : "";
           const title =
             t("{a} vs {b}", { a: an, b: bn }) + " · " + t(c.dimension);
           out.push({
@@ -172,15 +224,17 @@ function catalog(lang) {
               t("{a} has {ratio} times the {dimension} of {b}.", {
                 a: an,
                 b: bn,
-                ratio: ratioText,
+                ratio: ratioLabel,
                 dimension: t(c.dimension),
               }) +
+              reciprocal +
               " " +
               t(
                 "Choose another pair, swap objects or enter a custom reference. Shared links preserve your settings; SVG downloads preserve the labels and exact values.",
               ),
             preset: { category, first: a[0], second: b[0] },
-            body: `<h2>${t("Measurement")}: ${t(c.dimension)}</h2><table class="data-table"><thead><tr><th>${t("First object")}</th><th>${t("Value")}</th></tr></thead><tbody>${[a, b].map((x) => `<tr><th>${esc(itemName(x, lang))}</th><td>${fmt(x[2], lang)} ${c.unit}</td></tr>`).join("")}</tbody></table><p>${fmt(a[2], lang)} ÷ ${fmt(b[2], lang)} ≈ ${ratioText}</p><h2>${t("Sources & method")}</h2><p>${t(c.note)}</p><p>${t(ratioHow)}</p><p><a href="${c.source}">${c.sourceLabel || (category === "area" ? "World Bank · 2024" : category === "space" ? "NASA Planetary Fact Sheet" : "Eiffel Tower")}</a>${category === "height" ? ' · <a href="https://www.skyscrapercenter.com/building/burj-khalifa/3">CTBUH · Burj Khalifa</a>' : ""}</p><p>${t(compareHow)}</p>`,
+            indexable: isIndexablePair(category, a[0], b[0]),
+            body: `<h2>${t("Measurement")}: ${t(c.dimension)}</h2><table class="data-table"><thead><tr><th>${t("First object")}</th><th>${t("Value")}</th></tr></thead><tbody>${[a, b].map((x) => `<tr><th>${esc(itemName(x, lang))}</th><td>${fmt(x[2], lang)} ${c.unit}</td></tr>`).join("")}</tbody></table><p>${fmt(a[2], lang)} ÷ ${fmt(b[2], lang)} ≈ ${compareModule.formatRatio(ratio, lang)}</p><h2>${t("Sources & method")}</h2><p>${t(c.note)}</p><p>${t(ratioHow)}</p><p><a href="${c.source}">${c.sourceLabel || (category === "area" ? "World Bank · 2024" : category === "space" ? "NASA Planetary Fact Sheet" : "Eiffel Tower")}</a>${category === "height" ? ' · <a href="https://www.skyscrapercenter.com/building/burj-khalifa/3">CTBUH · Burj Khalifa</a>' : ""}</p><p>${t(compareHow)}</p>`,
           });
         }
   return out;
@@ -200,6 +254,7 @@ function frame(
   content,
   preset = null,
   alternates = langs,
+  indexable = true,
 ) {
   const t = trans(lang),
     u = url(lang, path),
@@ -256,7 +311,7 @@ function frame(
   const creative = artwork(promoted, lang);
   const promotion = `<aside class="service-promo no-print" data-service-promo="${s.slug}" aria-label="${esc(t("From the same maker"))}"><small>${esc(t("From the same maker"))}</small><a href="${destination(promoted, lang)}" referrerpolicy="no-referrer" aria-label="${esc(promoted.name)}"><picture lang="${creative.language}"><source media="(max-width: 600px)" srcset="${creative.mobile}" width="${creative.mobileWidth}" height="${creative.mobileHeight}"><img src="${creative.wide}" width="${creative.width}" height="${creative.height}" alt="${esc(promoted.name)}" decoding="async"></picture></a></aside>`;
   const ad = `<aside class="ad-placement no-print" data-ad-placement aria-label="${t("Advertisement")}"><small>${t("Advertisement")}</small><div class="ad-empty" data-ad-empty><p>${t("Ads appear here after permission. You can keep using every tool without ads.")}</p><button class="secondary" type="button" data-open-ads>${t("Privacy settings")}</button></div></aside>`;
-  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} | ${s.name}</title><meta name="description" content="${esc(desc)}"><meta name="robots" content="${path === "404.html" ? "noindex" : "index,follow,max-image-preview:large"}"><link rel="canonical" href="${u}">${alternates.map((l) => `<link rel="alternate" hreflang="${l}" href="${url(l, path)}">`).join("")}${alternates.length ? `<link rel="alternate" hreflang="x-default" href="${url("en", path)}">` : ""}<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website"><meta property="og:url" content="${u}"><meta property="og:locale" content="${{ en: "en_US", ko: "ko_KR", ja: "ja_JP", es: "es_ES" }[lang]}"><meta property="og:image" content="${origin}/social.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${origin}/social.png">${growth.bingVerification ? `<meta name="msvalidate.01" content="${esc(growth.bingVerification)}">` : ""}${growth.naverVerification ? `<meta name="naver-site-verification" content="${esc(growth.naverVerification)}">` : ""}<meta name="google-adsense-account" content="${growth.publisher}"><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/style.css"><script type="application/ld+json">${json({ "@context": "https://schema.org", "@graph": graph })}</script></head><body><a class="skip" href="#main">${t("Skip to content")}</a><header><a class="brand" href="${local(lang)}">denny<b> ${s.slug}.</b></a><nav aria-label="${t("Main navigation")}"><a href="${local(lang, "activities/")}">${t("Explore")}</a><a href="${local(lang, "guides/")}">${t("Guides")}</a><a href="${local(lang, "about/")}">${t("About")}</a></nav><nav class="languages" aria-label="${t("Language")}">${(alternates.length ? alternates : langs).map((l) => `<a data-language href="${local(l, alternates.includes(l) ? path : "")}" lang="${l}" hreflang="${l}"${l === lang ? ' aria-current="page"' : ""}>${names[l]}</a>`).join("")}</nav></header><main id="main">${promotion}<div class="page-layout"><div class="page-content">${preset ? `<noscript><p>${t("Enable JavaScript to use this interactive tool.")}</p></noscript>` : ""}${content}</div>${ad}</div></main><footer><span>© 2026 ${s.name}</span><div><a href="${local(lang, "about/")}">${t("About & contact")}</a><a href="${local(lang, "privacy/")}">${t("Privacy")}</a><button id="privacy-settings" class="secondary">${t("Privacy settings")}</button><a href="https://github.com/iamdenny/denny-${s.slug}">${t("Source")}</a></div>${serviceLinks(lang, t)}</footer><section id="privacy-consent" class="consent no-print" tabindex="-1" hidden></section><script id="locale-messages" type="application/json">${json(localized)}</script><script id="page-preset" type="application/json">${json(preset || {})}</script><script id="ad-config" type="application/json">${json(publicConfig)}</script><script type="module" src="/site.js"></script><script type="module" src="/service-promo.js"></script><script type="module" src="/adsterra.js"></script><script type="module" src="/analytics.js"></script><script type="module" src="/ads.js"></script>${preset ? '<script type="module" src="/app.js"></script>' : ""}<script type="module" src="/catalog-search.js"></script></body></html>`;
+  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} | ${s.name}</title><meta name="description" content="${esc(desc)}"><meta name="robots" content="${path === "404.html" || !indexable ? "noindex,follow" : "index,follow,max-image-preview:large"}"><link rel="canonical" href="${u}">${alternates.map((l) => `<link rel="alternate" hreflang="${l}" href="${url(l, path)}">`).join("")}${alternates.length ? `<link rel="alternate" hreflang="x-default" href="${url("en", path)}">` : ""}<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="website"><meta property="og:url" content="${u}"><meta property="og:locale" content="${{ en: "en_US", ko: "ko_KR", ja: "ja_JP", es: "es_ES" }[lang]}"><meta property="og:image" content="${origin}/social.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${origin}/social.png">${growth.bingVerification ? `<meta name="msvalidate.01" content="${esc(growth.bingVerification)}">` : ""}${growth.naverVerification ? `<meta name="naver-site-verification" content="${esc(growth.naverVerification)}">` : ""}<meta name="google-adsense-account" content="${growth.publisher}"><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/style.css"><script type="application/ld+json">${json({ "@context": "https://schema.org", "@graph": graph })}</script></head><body><a class="skip" href="#main">${t("Skip to content")}</a><header><a class="brand" href="${local(lang)}">denny<b> ${s.slug}.</b></a><nav aria-label="${t("Main navigation")}"><a href="${local(lang, "activities/")}">${t("Explore")}</a><a href="${local(lang, "guides/")}">${t("Guides")}</a><a href="${local(lang, "about/")}">${t("About")}</a></nav><nav class="languages" aria-label="${t("Language")}">${(alternates.length ? alternates : langs).map((l) => `<a data-language href="${local(l, alternates.includes(l) ? path : "")}" lang="${l}" hreflang="${l}"${l === lang ? ' aria-current="page"' : ""}>${names[l]}</a>`).join("")}</nav></header><main id="main">${promotion}<div class="page-layout"><div class="page-content">${preset ? `<noscript><p>${t("Enable JavaScript to use this interactive tool.")}</p></noscript>` : ""}${content}</div>${ad}</div></main><footer><span>© 2026 ${s.name}</span><div><a href="${local(lang, "about/")}">${t("About & contact")}</a><a href="${local(lang, "privacy/")}">${t("Privacy")}</a><button id="privacy-settings" class="secondary">${t("Privacy settings")}</button><a href="https://github.com/iamdenny/denny-${s.slug}">${t("Source")}</a></div>${serviceLinks(lang, t)}</footer><section id="privacy-consent" class="consent no-print" tabindex="-1" hidden></section><script id="locale-messages" type="application/json">${json(localized)}</script><script id="page-preset" type="application/json">${json(preset || {})}</script><script id="ad-config" type="application/json">${json(publicConfig)}</script><script type="module" src="/site.js"></script><script type="module" src="/service-promo.js"></script><script type="module" src="/adsterra.js"></script><script type="module" src="/analytics.js"></script><script type="module" src="/ads.js"></script>${preset ? '<script type="module" src="/app.js"></script>' : ""}<script type="module" src="/catalog-search.js"></script></body></html>`;
 }
 async function emit(
   lang,
@@ -266,14 +321,17 @@ async function emit(
   content,
   preset = null,
   alternates = langs,
+  indexable = true,
 ) {
   const dir = "dist" + local(lang, path);
   await mkdir(dir, { recursive: true });
   await writeFile(
     dir + "index.html",
-    frame(lang, path, title, desc, content, preset, alternates),
+    frame(lang, path, title, desc, content, preset, alternates, indexable),
   );
-  pages.push({ lang, path, title, url: url(lang, path), alternates });
+  // Noindex pages stay live and linked, but leave the sitemap/llms.txt.
+  if (indexable)
+    pages.push({ lang, path, title, url: url(lang, path), alternates });
 }
 for (const lang of langs) {
   const t = trans(lang),
@@ -305,6 +363,8 @@ for (const lang of langs) {
         tool(s.slug, t, p.preset) +
         `<article class="info">${p.body}<p class="muted">${t("Updated 23 October 2026 · Denny Lim")}</p><h2>${t("Related activities")}</h2>${cards(related(items,p,6))}</article>`,
       p.preset,
+      langs,
+      p.indexable !== false,
     );
   await emit(
     lang,

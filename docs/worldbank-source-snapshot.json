@@ -18,15 +18,51 @@
     "year": "2024"
   },
   {
+    "id": "chn",
+    "name": "China",
+    "value": 9562910,
+    "year": "2024"
+  },
+  {
     "id": "deu",
     "name": "Germany",
     "value": 357680,
     "year": "2024"
   },
   {
+    "id": "esp",
+    "name": "Spain",
+    "value": 505981.25,
+    "year": "2024"
+  },
+  {
+    "id": "fra",
+    "name": "France",
+    "value": 606410,
+    "year": "2024"
+  },
+  {
+    "id": "gbr",
+    "name": "United Kingdom",
+    "value": 243610,
+    "year": "2024"
+  },
+  {
+    "id": "idn",
+    "name": "Indonesia",
+    "value": 1916906.8,
+    "year": "2024"
+  },
+  {
     "id": "ind",
     "name": "India",
     "value": 3287263,
+    "year": "2024"
+  },
+  {
+    "id": "ita",
+    "name": "Italy",
+    "value": 302070,
     "year": "2024"
   },
   {
@@ -42,9 +78,75 @@
     "year": "2024"
   },
   {
+    "id": "mex",
+    "name": "Mexico",
+    "value": 1957193.9,
+    "year": "2024"
+  },
+  {
+    "id": "mng",
+    "name": "Mongolia",
+    "value": 1564115.746,
+    "year": "2024"
+  },
+  {
+    "id": "mys",
+    "name": "Malaysia",
+    "value": 330534,
+    "year": "2024"
+  },
+  {
+    "id": "phl",
+    "name": "Philippines",
+    "value": 300000,
+    "year": "2024"
+  },
+  {
+    "id": "prk",
+    "name": "Korea, Dem. People's Rep.",
+    "value": 120540,
+    "year": "2024"
+  },
+  {
+    "id": "rus",
+    "name": "Russian Federation",
+    "value": 17125190,
+    "year": "2024"
+  },
+  {
+    "id": "sau",
+    "name": "Saudi Arabia",
+    "value": 2149690,
+    "year": "2024"
+  },
+  {
+    "id": "sgp",
+    "name": "Singapore",
+    "value": 735.6,
+    "year": "2024"
+  },
+  {
+    "id": "tha",
+    "name": "Thailand",
+    "value": 513115,
+    "year": "2024"
+  },
+  {
+    "id": "tur",
+    "name": "Turkiye",
+    "value": 785350,
+    "year": "2024"
+  },
+  {
     "id": "usa",
     "name": "United States",
     "value": 9831510,
+    "year": "2024"
+  },
+  {
+    "id": "vnm",
+    "name": "Viet Nam",
+    "value": 331338.31,
     "year": "2024"
   }
 ]

@@ -251,11 +251,11 @@
     "ja": "国・惑星・高さを比較",
     "es": "Compara países, planetas y alturas"
   },
-  "Explore sourced measurements with proportional shapes, exact ratios and downloadable SVG images. Choose a pair or enter your own reference.": {
-    "en": "Explore sourced measurements with proportional shapes, exact ratios and downloadable SVG images. Choose a pair or enter your own reference.",
+  "Explore sourced measurements with proportional shapes, easy-to-read ratios and downloadable SVG images. Choose a pair or enter your own reference.": {
+    "en": "Explore sourced measurements with proportional shapes, easy-to-read ratios and downloadable SVG images. Choose a pair or enter your own reference.",
     "ko": "한국과 일본 면적이 몇 배 차이인지, 지구와 목성 크기, 에펠탑과 부르즈 할리파 높이까지 출처 있는 수치로 비교하세요. 비율 도형과 SVG 저장도 지원합니다.",
     "ja": "出典のある数値を比例図形と比率で比較し、SVGで保存。対象を選ぶか、独自の基準値を入力できます。",
-    "es": "Explora medidas con fuentes, formas proporcionales y ratios precisos. Descarga imágenes SVG y elige objetos o tu propia referencia."
+    "es": "Explora medidas con fuentes, formas proporcionales y ratios fáciles de leer. Descarga imágenes SVG y elige objetos o tu propia referencia."
   },
   "Activity maker": {
     "en": "Activity maker",
@@ -779,6 +779,18 @@
     "ja": "{a}の{dimension}は{b}の{ratio}倍です。",
     "es": "La medida de {dimension} de {a} es {ratio} veces la de {b}."
   },
+  "about {ratio}": {
+    "en": "about {ratio}",
+    "ko": "약 {ratio}",
+    "ja": "約{ratio}",
+    "es": "aprox. {ratio}"
+  },
+  "In other words, {b} is {ratio} times {a}.": {
+    "en": "In other words, {b} is {ratio} times {a}.",
+    "ko": "반대로 보면 {b} ÷ {a} = {ratio}배입니다.",
+    "ja": "逆に言えば、{b}は{a}の{ratio}倍です。",
+    "es": "Dicho de otro modo, {b} es {ratio} veces {a}."
+  },
   "Simplified shapes": {
     "en": "Simplified shapes",
     "ko": "단순화한 도형",
@@ -905,11 +917,11 @@
     "ja": "値",
     "es": "Valor"
   },
-  "Ratio = first value ÷ second value. For areas, side lengths use the square root of the area ratio. Diameter and height use a linear scale.": {
-    "en": "Ratio = first value ÷ second value. For areas, side lengths use the square root of the area ratio. Diameter and height use a linear scale.",
-    "ko": "비율은 첫 번째 값 ÷ 두 번째 값입니다. 면적의 변 길이는 면적 비율의 제곱근을 사용하고, 지름과 높이는 선형 비율을 사용합니다.",
-    "ja": "比率は最初の値÷2つ目の値。面積の辺の長さには比率の平方根を使い、直径と高さには線形比率を使います。",
-    "es": "El ratio es el primer valor dividido por el segundo. Para áreas, los lados usan la raíz cuadrada del ratio. Diámetro y altura usan escala lineal."
+  "Ratio = first value ÷ second value. For areas, side lengths use the square root of the area ratio. Diameter and height use a linear scale. Displayed ratios are rounded for readability.": {
+    "en": "Ratio = first value ÷ second value. For areas, side lengths use the square root of the area ratio. Diameter and height use a linear scale. Displayed ratios are rounded for readability.",
+    "ko": "비율은 첫 번째 값 ÷ 두 번째 값입니다. 면적의 변 길이는 면적 비율의 제곱근을 사용하고, 지름과 높이는 선형 비율을 사용합니다. 표시되는 비율은 읽기 쉽게 반올림합니다.",
+    "ja": "比率は最初の値÷2つ目の値。面積の辺の長さには比率の平方根を使い、直径と高さには線形比率を使います。表示される比率は読みやすく丸めています。",
+    "es": "El ratio es el primer valor dividido por el segundo. Para áreas, los lados usan la raíz cuadrada del ratio. Diámetro y altura usan escala lineal. Los ratios mostrados se redondean para facilitar la lectura."
   },
   "Choose another pair, swap objects or enter a custom reference. Shared links preserve your settings; SVG downloads preserve the labels and exact values.": {
     "en": "Choose another pair, swap objects or enter a custom reference. Shared links preserve your settings; SVG downloads preserve the labels and exact values.",

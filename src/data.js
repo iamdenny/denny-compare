@@ -1,5 +1,9 @@
 import { comparisonExpansion } from "./comparison-expansion.js";
-// World Bank AG.SRF.TOTL.K2, 2024, retrieved 2026-10-22. Canada excluded pending source discrepancy review.
+// World Bank AG.SRF.TOTL.K2 (surface area, sq. km), 2024 observations,
+// retrieved 2026-12-16 from api.worldbank.org; see
+// docs/worldbank-source-snapshot.json. Canada excluded pending source
+// discrepancy review. Item order is load-bearing: pair page URLs use
+// earlier-vs-later order, so append new countries instead of reordering.
 export const categories = {
   area: {
     label: "Country area",
@@ -15,6 +19,23 @@ export const categories = {
       ["aus", "Australia", 7741220],
       ["bra", "Brazil", 8510420],
       ["usa", "United States", 9831510],
+      ["chn", "China", 9562910],
+      ["rus", "Russia", 17125190],
+      ["prk", "North Korea", 120540],
+      ["vnm", "Vietnam", 331338.31],
+      ["tha", "Thailand", 513115],
+      ["idn", "Indonesia", 1916906.8],
+      ["phl", "Philippines", 300000],
+      ["mys", "Malaysia", 330534],
+      ["sgp", "Singapore", 735.6],
+      ["gbr", "United Kingdom", 243610],
+      ["fra", "France", 606410],
+      ["ita", "Italy", 302070],
+      ["esp", "Spain", 505981.25],
+      ["mex", "Mexico", 1957193.9],
+      ["tur", "Türkiye", 785350],
+      ["sau", "Saudi Arabia", 2149690],
+      ["mng", "Mongolia", 1564115.746],
     ],
   },
   space: {
@@ -211,6 +232,133 @@ export function measures(a, b, category) {
     aScale: (a / max) ** power,
     bScale: (b / max) ** power,
   };
+}
+
+// ISO 3166-1 alpha-2 codes for Intl.DisplayNames localization of the
+// country items above (en/ko/ja/es names come from the platform, so new
+// countries need no message entries). Shared by app.js and build.mjs.
+export const countryCodes = {
+  kor: "KR",
+  jpn: "JP",
+  deu: "DE",
+  ind: "IN",
+  aus: "AU",
+  bra: "BR",
+  usa: "US",
+  chn: "CN",
+  rus: "RU",
+  prk: "KP",
+  vnm: "VN",
+  tha: "TH",
+  idn: "ID",
+  phl: "PH",
+  mys: "MY",
+  sgp: "SG",
+  gbr: "GB",
+  fra: "FR",
+  ita: "IT",
+  esp: "ES",
+  mex: "MX",
+  tur: "TR",
+  sau: "SA",
+  mng: "MN",
+};
+
+// Country pair pages are published for demand combinations only: every
+// Korea-vs-X pair, the pairs among the original seven countries (existing
+// URLs), and the major-country pairs below. All 24 countries stay
+// selectable in the tool itself; unpublished combinations work through
+// the picker and shared links without minting hundreds of thin pages.
+const legacyCountryIds = new Set(["kor", "jpn", "deu", "ind", "aus", "bra", "usa"]);
+const majorCountryPairs = new Set(
+  [
+    ["jpn", "chn"],
+    ["chn", "ind"],
+    ["usa", "chn"],
+    ["usa", "rus"],
+    ["chn", "rus"],
+    ["prk", "chn"],
+    ["prk", "rus"],
+    ["jpn", "rus"],
+    ["deu", "fra"],
+    ["gbr", "fra"],
+    ["deu", "gbr"],
+    ["esp", "fra"],
+    ["fra", "ita"],
+    ["vnm", "tha"],
+    ["idn", "mys"],
+    ["aus", "idn"],
+    ["usa", "mex"],
+    ["bra", "mex"],
+    ["sau", "tur"],
+    ["ind", "idn"],
+  ].map((pair) => pair.slice().sort().join("-")),
+);
+export function isPublishedCountryPair(a, b) {
+  return (
+    a === "kor" ||
+    b === "kor" ||
+    (legacyCountryIds.has(a) && legacyCountryIds.has(b)) ||
+    majorCountryPairs.has([a, b].sort().join("-"))
+  );
+}
+
+// Human-readable ratio: about two significant figures instead of eight
+// decimals (0.26578498 -> 0.27, 3.7627 -> 3.8, 170.47 -> 170). The sourced
+// values in the table stay exact; only the displayed ratio is rounded.
+function roundedRatio(ratio) {
+  if (ratio >= 10000) return Number(ratio.toPrecision(3));
+  if (ratio >= 100) return Math.round(ratio);
+  if (ratio >= 1) return Math.round(ratio * 10) / 10;
+  return Number(ratio.toPrecision(2));
+}
+export function ratioNeedsApprox(ratio) {
+  if (!Number.isFinite(ratio) || ratio <= 0) return false;
+  return Math.abs(roundedRatio(ratio) - ratio) > 1e-12 * Math.max(1, ratio);
+}
+const superscripts = {
+  "-": "⁻",
+  0: "⁰",
+  1: "¹",
+  2: "²",
+  3: "³",
+  4: "⁴",
+  5: "⁵",
+  6: "⁶",
+  7: "⁷",
+  8: "⁸",
+  9: "⁹",
+};
+export function formatRatio(ratio, locale = "en") {
+  if (!Number.isFinite(ratio) || ratio <= 0)
+    throw Error("Choose positive, finite measurements.");
+  if (ratio < 0.0001 || ratio >= 1e12) {
+    let exponent = Math.floor(Math.log10(ratio));
+    let mantissa = Math.round((ratio / 10 ** exponent) * 10) / 10;
+    if (mantissa >= 10) {
+      mantissa = 1;
+      exponent += 1;
+    }
+    const mantissaText = mantissa.toLocaleString(locale, {
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    });
+    const exponentText = String(exponent)
+      .split("")
+      .map((digit) => superscripts[digit])
+      .join("");
+    return `${mantissaText}×10${exponentText}`;
+  }
+  const rounded = roundedRatio(ratio);
+  // 0.995 would round to 1, which reads as "the same size"; cap it.
+  if (ratio < 1 && rounded >= 1)
+    return (0.99).toLocaleString(locale, { maximumFractionDigits: 2 });
+  return rounded.toLocaleString(
+    locale,
+    ratio < 1
+      ? { maximumSignificantDigits: 2 }
+      : { maximumFractionDigits: ratio >= 100 ? 0 : 1 },
+  );
 }
 
 import { scienceComparisons } from "./science-comparisons.js";

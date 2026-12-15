@@ -13,7 +13,7 @@ for (const url of urls) {
   seen.add(title);
   assert(html.match(/<meta name="description" content="[^"]{20,}"/));
   assert.equal((html.match(/<h1[ >]/g) || []).length, 1);
-  assert(!html.includes('content="noindex"'));
+  assert(!/name="robots" content="[^"]*noindex/.test(html), url);
   for (const match of html.matchAll(
     /<script type="application\/ld\+json">(.*?)<\/script>/g,
   )) {
@@ -66,5 +66,20 @@ for (const url of urls) {
 console.log("Reciprocal hreflang and localized canonical audit passed");
 
 const { activities } = JSON.parse(await readFile("dist/activity-manifest.json", "utf8"));
-assert(activities.length === 302, "50 unique activities, excluding translations");
+// 302 legacy activities - 21 old country pairs + 58 curated country pairs.
+assert(activities.length === 339, "unique activities, excluding translations");
 assert.equal(new Set(activities).size, activities.length);
+for (const path of ["area/kor-vs-chn/", "area/kor-vs-prk/", "area/kor-vs-jpn/"])
+  assert(activities.includes(path), path);
+// Sitemap: 137 indexable activities x4 languages + 5 static pages x4 + 4 guides.
+// Obscure unit combinations stay live as noindex,follow outside the sitemap.
+assert.equal(urls.length, 572);
+assert(urls.some((u) => u.endsWith("/ko/area/kor-vs-chn/")));
+assert(urls.some((u) => u.endsWith("/length/cm-vs-m/")));
+assert(!urls.some((u) => u.includes("/length/dm-vs-dam/")));
+const noindexPage = await readFile("dist/length/dm-vs-dam/index.html", "utf8");
+assert(noindexPage.includes('content="noindex,follow"'));
+const koreaJapan = await readFile("dist/ko/area/kor-vs-jpn/index.html", "utf8");
+assert(koreaJapan.includes("약 0.27배"), "rounded ratio");
+assert(koreaJapan.includes("약 3.8배"), "reciprocal ratio");
+assert(!koreaJapan.includes("0.26578498"), "no eight-decimal ratio");
