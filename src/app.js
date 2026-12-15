@@ -82,7 +82,7 @@ function draw() {
       b: b[1],
       dimension: c.dimension,
     });
-    svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 410" role="img" aria-label="${esc(title)}"><title>${esc(title)}</title><line x1="20" y1="291" x2="580" y2="291" stroke="#9bafa5"/>${shapes}<text x="155" y="325" text-anchor="middle" fill="#252821" font-family="sans-serif" font-size="15">${esc(a[1])}</text><text x="445" y="325" text-anchor="middle" fill="#252821" font-family="sans-serif" font-size="15">${esc(b[1])}</text><text x="155" y="350" text-anchor="middle" fill="#252821" font-family="sans-serif" font-size="14">${fmt(a[2])} ${c.unit}</text><text x="445" y="350" text-anchor="middle" fill="#252821" font-family="sans-serif" font-size="14">${fmt(b[2])} ${c.unit}</text><text x="300" y="390" text-anchor="middle" fill="#61645e" font-family="sans-serif" font-size="12">${esc(c.dimension)} · ${t("Simplified shapes")} · compare.iamdenny.com</text></svg>`;
+    svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 410" role="img" aria-label="${esc(title)}"><title>${esc(title)}</title><line x1="20" y1="291" x2="580" y2="291" stroke="#9bafa5"/><text x="300" y="42" text-anchor="middle" fill="#252821" font-family="sans-serif" font-size="30" font-weight="700">${m.ratio < 0.001 ? m.ratio.toExponential(2) : fmt(m.ratio)}×</text>${shapes}<text x="155" y="325" text-anchor="middle" fill="#252821" font-family="sans-serif" font-size="15">${esc(a[1])}</text><text x="445" y="325" text-anchor="middle" fill="#252821" font-family="sans-serif" font-size="15">${esc(b[1])}</text><text x="155" y="350" text-anchor="middle" fill="#252821" font-family="sans-serif" font-size="14">${fmt(a[2])} ${c.unit}</text><text x="445" y="350" text-anchor="middle" fill="#252821" font-family="sans-serif" font-size="14">${fmt(b[2])} ${c.unit}</text><text x="300" y="390" text-anchor="middle" fill="#61645e" font-family="sans-serif" font-size="12">${esc(c.dimension)} · ${t("Simplified shapes")} · compare.iamdenny.com</text></svg>`;
     $("#stage").innerHTML = svg;
     $("#legend").innerHTML =
       `<span><b style="background:#167466"></b>${esc(a[1])} · ${fmt(a[2])} ${c.unit}</span><span><b style="background:#cc7047"></b>${esc(b[1])} · ${fmt(b[2])} ${c.unit}</span>`;
@@ -100,10 +100,12 @@ function draw() {
     $("#method").textContent = c.note;
     $("#status").textContent = "";
     $("#download").disabled = false;
+    $("#download-png").disabled = false;
     return true;
   } catch (e) {
     $("#status").textContent = t(e.message);
     $("#download").disabled = true;
+    $("#download-png").disabled = true;
     return false;
   }
 }
@@ -157,6 +159,55 @@ $("#download").addEventListener("click", () => {
   a.download = "denny-comparison.svg";
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+$("#download-png").addEventListener("click", async () => {
+  if (!draw()) return;
+  // Rasterize the same SVG (names, values, ratio, site address) at 2x so the
+  // card can be shared where SVG attachments are awkward.
+  const svgUrl = URL.createObjectURL(
+    new Blob([svg], { type: "image/svg+xml;charset=utf-8" }),
+  );
+  try {
+    const img = new Image();
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = reject;
+      img.src = svgUrl;
+    });
+    const canvas = document.createElement("canvas");
+    canvas.width = 1200;
+    canvas.height = 820;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((resolve) =>
+      canvas.toBlob(resolve, "image/png"),
+    );
+    if (!blob) throw Error("png");
+    const file = new File([blob], "denny-comparison.png", {
+      type: "image/png",
+    });
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: document.title });
+        return;
+      } catch {
+        // cancelled or failed: fall through to download
+      }
+    }
+    const url = URL.createObjectURL(blob),
+      a = document.createElement("a");
+    a.href = url;
+    a.download = "denny-comparison.png";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    $("#status").textContent = t("Comparison card saved as PNG.");
+  } catch {
+    $("#status").textContent = t("Download SVG");
+  } finally {
+    URL.revokeObjectURL(svgUrl);
+  }
 });
 const params = new URLSearchParams(preset);
 for (const [key, value] of new URLSearchParams(location.hash.slice(1)))

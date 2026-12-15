@@ -20,6 +20,18 @@ export function safePage(raw) {
 export function validMeasurement(id) {
   return /^G-[A-Z0-9]{6,15}$/.test(id || "");
 }
+// Which comparison was used, from preset ids only. A custom second value is
+// reported as "custom" without the number the user typed.
+export function comparisonParams(category, first, second, custom) {
+  const id = (v) => (/^[a-z0-9][a-z0-9_-]{0,40}$/.test(v || "") ? v : null);
+  const cat = id(category);
+  if (!cat) return {};
+  const a = id(first);
+  const b = custom ? "custom" : id(second);
+  return a && b
+    ? { category: cat, comparison_id: `${cat}:${a}-vs-${b}` }
+    : { category: cat };
+}
 if (typeof document !== "undefined") {
   const config = JSON.parse(document.querySelector("#ad-config").textContent),
     id = location.hostname === config.siteDomain ? config.measurementId : null,
@@ -82,6 +94,7 @@ if (typeof document !== "undefined") {
     const actions = {
       print: "print_activity",
       download: "download_svg",
+      "download-png": "download_png",
       share: "share_result",
       next: "quiz_next",
     };
@@ -92,11 +105,22 @@ if (typeof document !== "undefined") {
         : b.dataset.category
           ? "select_comparison"
           : null);
-    if (event)
+    if (event) {
+      const pressed = document.querySelector(
+        "[data-category][aria-pressed='true']",
+      );
+      const params = comparisonParams(
+        b.dataset.category || pressed?.dataset.category,
+        document.querySelector("#first")?.value,
+        document.querySelector("#second")?.value,
+        Boolean(document.querySelector("#custom")?.value),
+      );
       send("event", event, {
         page_location: safePage(location.href),
         language: document.documentElement.lang,
+        ...(event === "quiz_next" ? {} : params),
       });
+    }
   });
   document.addEventListener("submit", (e) => {
     if (

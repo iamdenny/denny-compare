@@ -5,6 +5,7 @@ import {
   analyticsChoice,
   safePage,
   validMeasurement,
+  comparisonParams,
 } from "../src/analytics.js";
 test("analytics never carries query or hash inputs; consent expires", () => {
   assert.equal(
@@ -37,4 +38,19 @@ test("every message has all locales and consistent interpolation fields", async 
         key,
       );
     }
+});
+
+test("comparison params carry preset ids only, never custom values", () => {
+  assert.deepEqual(comparisonParams("area", "kor", "jpn", false), {
+    category: "area",
+    comparison_id: "area:kor-vs-jpn",
+  });
+  assert.deepEqual(comparisonParams("height", "eiffel", "person", true), {
+    category: "height",
+    comparison_id: "height:eiffel-vs-custom",
+  });
+  assert.deepEqual(comparisonParams("area", "<script>", "jpn", false), {
+    category: "area",
+  });
+  assert.deepEqual(comparisonParams("", "kor", "jpn", false), {});
 });

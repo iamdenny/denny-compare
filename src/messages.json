@@ -1636,5 +1636,17 @@
     "ko": "Denny의 다른 서비스",
     "ja": "Dennyの他のサービス",
     "es": "Más de Denny"
+  },
+  "Download PNG card": {
+    "en": "Download PNG card",
+    "ko": "PNG 카드 다운로드",
+    "ja": "PNGカードをダウンロード",
+    "es": "Descargar tarjeta PNG"
+  },
+  "Comparison card saved as PNG.": {
+    "en": "Comparison card saved as PNG.",
+    "ko": "비교 카드를 PNG로 저장했어요.",
+    "ja": "比較カードをPNGで保存しました。",
+    "es": "Tarjeta de comparación guardada como PNG."
   }
 }
