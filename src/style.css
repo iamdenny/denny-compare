@@ -886,3 +886,15 @@ textarea:focus-visible {
 .privacy-actions [data-consent-customize] {
   grid-column: 1 / -1;
 }
+
+footer { flex-wrap: wrap; }
+.denny-services {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  flex-basis: 100%;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.denny-services span { font-weight: 700; }

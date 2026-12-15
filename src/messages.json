@@ -247,13 +247,13 @@
   },
   "Compare countries, planets & heights": {
     "en": "Compare countries, planets & heights",
-    "ko": "나라·행성·높이 비교",
+    "ko": "나라·행성 크기 비교",
     "ja": "国・惑星・高さを比較",
     "es": "Compara países, planetas y alturas"
   },
   "Explore sourced measurements with proportional shapes, exact ratios and downloadable SVG images. Choose a pair or enter your own reference.": {
     "en": "Explore sourced measurements with proportional shapes, exact ratios and downloadable SVG images. Choose a pair or enter your own reference.",
-    "ko": "출처가 있는 수치를 비례 도형과 정확한 비율로 비교하고 SVG로 저장하세요. 비교 대상을 고르거나 직접 기준값을 입력할 수 있습니다.",
+    "ko": "한국과 일본 면적이 몇 배 차이인지, 지구와 목성 크기, 에펠탑과 부르즈 할리파 높이까지 출처 있는 수치로 비교하세요. 비율 도형과 SVG 저장도 지원합니다.",
     "ja": "出典のある数値を比例図形と比率で比較し、SVGで保存。対象を選ぶか、独自の基準値を入力できます。",
     "es": "Explora medidas con fuentes, formas proporcionales y ratios precisos. Descarga imágenes SVG y elige objetos o tu propia referencia."
   },
@@ -1624,5 +1624,17 @@
     "ko": "조도는 럭스로 측정하며 1럭스는 제곱미터당 1루멘입니다. 단위 변환 비교이며 조명 설계 권고치는 아닙니다.",
     "ja": "照度はルクスで測り、1ルクスは1平方メートル当たり1ルーメンです。単位の換算比較であり、照明設計の推奨ではありません。",
     "es": "La iluminancia se mide en lux: un lumen por metro cuadrado. Esta comparación convierte unidades y no recomienda un diseño de iluminación."
+  },
+  "Popular activities": {
+    "en": "Popular activities",
+    "ko": "인기 활동",
+    "ja": "人気のアクティビティ",
+    "es": "Actividades populares"
+  },
+  "More from Denny": {
+    "en": "More from Denny",
+    "ko": "Denny의 다른 서비스",
+    "ja": "Dennyの他のサービス",
+    "es": "Más de Denny"
   }
 }
